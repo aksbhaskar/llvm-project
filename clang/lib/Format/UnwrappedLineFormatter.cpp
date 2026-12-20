@@ -219,6 +219,17 @@ public:
         Current->InMacroExpansion
             ? 0
             : tryFitMultipleLinesInOne(IndentTracker, Next, End);
+    // Check for a separate else line after the entire statement, including
+    // any wrapped braces.
+    if (MergedLines > 0 && Style.AllowShortIfStatementsOnASingleLine ==
+                               FormatStyle::SIS_WithoutElse) {
+      const auto After = Next + MergedLines + 1;
+      if (Current->startsWith(tok::kw_else) ||
+          (Current->startsWith(tok::kw_if) && After != End &&
+           (*After)->startsWith(tok::kw_else))) {
+        MergedLines = 0;
+      }
+    }
     if (MergedLines > 0 && Style.ColumnLimit == 0) {
       // Disallow line merging if there is a break at the start of one of the
       // input lines.
@@ -833,14 +844,6 @@ private:
     if (I[1]->First->isOneOf(tok::semi, tok::kw_if, tok::kw_for, tok::kw_while,
                              TT_ForEachMacro, TT_LineComment)) {
       return 0;
-    }
-    // Only inline simple if's (no nested if or else), unless specified
-    if (Style.AllowShortIfStatementsOnASingleLine ==
-        FormatStyle::SIS_WithoutElse) {
-      if (I + 2 != E && Line.startsWith(tok::kw_if) &&
-          I[2]->First->is(tok::kw_else)) {
-        return 0;
-      }
     }
     return 1;
   }

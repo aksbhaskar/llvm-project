@@ -1460,6 +1460,42 @@ TEST_F(FormatTest, FormatLoopsWithoutCompoundStatement) {
                "while (true) /**/;", AllowsMergedLoops);
 }
 
+TEST_F(FormatTest, ShortBracedIfWithoutElse) {
+  auto Style = getLLVMStyle();
+  Style.AllowShortBlocksOnASingleLine = FormatStyle::SBS_Always;
+  Style.AllowShortIfStatementsOnASingleLine = FormatStyle::SIS_WithoutElse;
+  Style.BreakBeforeBraces = FormatStyle::BS_Allman;
+  verifyFormat("if (a) { f(); }", Style);
+  verifyFormat("if (a)\n"
+               "{\n"
+               "  f();\n"
+               "}\n"
+               "else\n"
+               "{\n"
+               "  g();\n"
+               "}",
+               Style);
+  verifyFormat("if (a)\n"
+               "{\n"
+               "  f();\n"
+               "}\n"
+               "else if (b)\n"
+               "{\n"
+               "  g();\n"
+               "}",
+               Style);
+
+  Style.BreakBeforeBraces = FormatStyle::BS_Custom;
+  Style.BraceWrapping.BeforeElse = true;
+  verifyFormat("if (a) {\n"
+               "  f();\n"
+               "}\n"
+               "else {\n"
+               "  g();\n"
+               "}",
+               Style);
+}
+
 TEST_F(FormatTest, FormatShortBracedStatements) {
   FormatStyle AllowSimpleBracedStatements = getLLVMStyle();
   EXPECT_EQ(AllowSimpleBracedStatements.AllowShortBlocksOnASingleLine, false);
